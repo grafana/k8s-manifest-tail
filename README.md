@@ -24,6 +24,9 @@ potentially sensitive data. These filters are on by default and apply to every f
 * **Server-populated `metadata` fields** - The following fields are removed from `metadata`, since they are assigned
   by the API server and are not meaningful outside the originating cluster: `managedFields`, `resourceVersion`,
   `uid`, `selfLink`, `generation`, and `creationTimestamp`.
+* **Kubernetes Secrets** - For core `v1` Secrets, the default filters remove `data`, `stringData`, and the `kubectl.kubernetes.io/last-applied-configuration` annotation from saved manifests and logged diffs.
+  The Secret name, type, labels, and other annotations remain visible.
+  Changes to the removed fields alone do not produce a diff.
 * **Literal environment variable values** - Inline `env[].value` entries in container specs are replaced with
   `<Redacted>` to avoid leaking secrets embedded directly in manifests. This applies to `containers` and
   `initContainers` for Pods, Deployments, ReplicaSets, StatefulSets, DaemonSets, Jobs, and CronJobs. Values sourced

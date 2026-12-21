@@ -26,22 +26,37 @@ func NewFilterProcessor(next Processor, filters ...Filter) Processor {
 	}
 }
 
-// Process applies filters and passes the object to the next processor.
-func (p *FilterProcessor) Process(rule config.ObjectRule, obj *unstructured.Unstructured, cfg *config.Config) (*Diff, error) {
-	for _, filter := range p.filters {
-		if err := filter.Apply(obj); err != nil {
-			return nil, fmt.Errorf("apply filter: %w", err)
-		}
-	}
-	return p.next.Process(rule, obj, cfg)
-}
-
-// Delete applies filters before delegating deletion to the next processor.
-func (p *FilterProcessor) Delete(rule config.ObjectRule, obj *unstructured.Unstructured, cfg *config.Config) error {
+func (p *FilterProcessor) applyFilters(obj *unstructured.Unstructured) error {
 	for _, filter := range p.filters {
 		if err := filter.Apply(obj); err != nil {
 			return fmt.Errorf("apply filter: %w", err)
 		}
+	}
+	return nil
+}
+
+// Process filters the incoming manifest and both sides of the resulting diff.
+func (p *FilterProcessor) Process(rule config.ObjectRule, obj *unstructured.Unstructured, cfg *config.Config) (*Diff, error) {
+	if err := p.applyFilters(obj); err != nil {
+		return nil, err
+	}
+	diff, err := p.next.Process(rule, obj, cfg)
+	if err != nil || diff == nil || diff.Previous == nil {
+		return diff, err
+	}
+
+	// An older file may predate a filter. Compare and replace it on disk
+	// before removing its sensitive fields from the diff sent to loggers.
+	if err := p.applyFilters(diff.Previous); err != nil {
+		return nil, err
+	}
+	return diff, nil
+}
+
+// Delete applies filters before delegating deletion to the next processor.
+func (p *FilterProcessor) Delete(rule config.ObjectRule, obj *unstructured.Unstructured, cfg *config.Config) error {
+	if err := p.applyFilters(obj); err != nil {
+		return err
 	}
 	return p.next.Delete(rule, obj, cfg)
 }

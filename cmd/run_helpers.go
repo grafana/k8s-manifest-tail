@@ -13,6 +13,7 @@ func GetManifestProcessor(cfg *config.Config) manifest.Processor {
 			manifest.NewWriter(cfg.Output),
 			manifest.RemoveStatusFilter{},
 			manifest.RemoveMetadataFieldsFilter{},
+			manifest.RemoveSecretDataFilter{},
 			manifest.RedactEnvValuesFilter{},
 		)
 	}
