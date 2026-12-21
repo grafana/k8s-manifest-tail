@@ -26,7 +26,8 @@ potentially sensitive data. These filters are on by default and apply to every f
   `uid`, `selfLink`, `generation`, and `creationTimestamp`.
 * **Kubernetes Secrets** - For core `v1` Secrets, the default filters remove `data`, `stringData`, and the `kubectl.kubernetes.io/last-applied-configuration` annotation from saved manifests and logged diffs.
   The Secret name, type, labels, and other annotations remain visible.
-  Changes to the removed fields alone do not produce a diff.
+  The utility sanitizes older exports when it next processes the Secret at the same output path.
+  If the filtered manifests match, it logs no diff and leaves the change counter unchanged.
 * **Literal environment variable values** - Inline `env[].value` entries in container specs are replaced with
   `<Redacted>` to avoid leaking secrets embedded directly in manifests. This applies to `containers` and
   `initContainers` for Pods, Deployments, ReplicaSets, StatefulSets, DaemonSets, Jobs, and CronJobs. Values sourced

@@ -2,6 +2,7 @@ package manifest
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/grafana/k8s-manifest-tail/internal/config"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -49,6 +50,10 @@ func (p *FilterProcessor) Process(rule config.ObjectRule, obj *unstructured.Unst
 	// before removing its sensitive fields from the diff sent to loggers.
 	if err := p.applyFilters(diff.Previous); err != nil {
 		return nil, err
+	}
+	// Rewriting a legacy Secret can leave both filtered manifests identical.
+	if isCoreSecret(diff.Current) && reflect.DeepEqual(diff.Previous.Object, diff.Current.Object) {
+		return nil, nil
 	}
 	return diff, nil
 }
